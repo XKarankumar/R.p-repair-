@@ -1,0 +1,248 @@
+{
+  "entities": {
+    "ShopProfile": {
+      "title": "ShopProfile",
+      "description": "Shop owner profile, branding, SMS, invoice, and app preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "shopName": { "type": "string" },
+        "shopTagline": { "type": "string" },
+        "shopAddress": { "type": "string" },
+        "shopPhone": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "gstOrTag": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "hi"] },
+        "smsLanguage": { "type": "string", "enum": ["hi", "en"] },
+        "autoDraftSms": { "type": "boolean" },
+        "invoiceHeaderNote": { "type": "string" },
+        "invoiceFooterNote": { "type": "string" },
+        "nextBillNumber": { "type": "integer" },
+        "ownerPinHash": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "shopName", "language", "smsLanguage", "autoDraftSms", "nextBillNumber", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Shop customer profile with aggregated billing and udhaar summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "phoneNormalized": { "type": "string" },
+        "address": { "type": "string" },
+        "mohalla": { "type": "string" },
+        "city": { "type": "string" },
+        "totalBilled": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "totalDue": { "type": "number" },
+        "billsCount": { "type": "integer" },
+        "repairsCount": { "type": "integer" },
+        "deleted": { "type": "boolean" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "phone", "phoneNormalized", "totalBilled", "totalPaid", "totalDue", "billsCount", "repairsCount", "deleted", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Shop product or repair service catalog item with inventory tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "purchasePrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "stockQuantity": { "type": "integer" },
+        "lowStockThreshold": { "type": "integer" },
+        "trackStock": { "type": "boolean" },
+        "deleted": { "type": "boolean" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "category", "purchasePrice", "sellingPrice", "stockQuantity", "lowStockThreshold", "trackStock", "deleted", "createdAt", "updatedAt"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Immutable inventory stock in/out/sale audit log entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "movementType": { "type": "string", "enum": ["STOCK_IN", "STOCK_OUT", "SALE_DEDUCTION", "ADJUSTMENT"] },
+        "quantityChange": { "type": "integer" },
+        "balanceAfter": { "type": "integer" },
+        "note": { "type": "string" },
+        "referenceBillId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "productId", "productName", "movementType", "quantityChange", "balanceAfter", "createdAt"]
+    },
+    "Bill": {
+      "title": "Bill",
+      "description": "Customer invoice/bill with line items, payment totals, and soft-delete support.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "billNumber": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "customerAddress": { "type": "string" },
+        "customerMohalla": { "type": "string" },
+        "customerCity": { "type": "string" },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "remainingAmount": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["UNPAID", "PARTIAL_PAID", "FULLY_PAID"] },
+        "notes": { "type": "string" },
+        "clientRequestId": { "type": "string" },
+        "deleted": { "type": "boolean" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "billNumber", "customerId", "customerName", "customerPhone", "items", "subtotal", "discount", "totalAmount", "paidAmount", "remainingAmount", "paymentStatus", "clientRequestId", "deleted", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Individual udhaar/bill payment record stored immutably in the ledger.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "billId": { "type": "string" },
+        "billNumber": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "UPI", "CARD", "BANK_TRANSFER"] },
+        "note": { "type": "string" },
+        "previousDue": { "type": "number" },
+        "remainingAfter": { "type": "number" },
+        "clientRequestId": { "type": "string" },
+        "deleted": { "type": "boolean" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "billId", "billNumber", "customerId", "customerName", "customerPhone", "amount", "paymentMethod", "previousDue", "remainingAfter", "clientRequestId", "deleted", "createdAt"]
+    },
+    "RepairJob": {
+      "title": "RepairJob",
+      "description": "Phone repair job tracking with status workflow and advance/remaining payments.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "jobNumber": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "phoneBrand": { "type": "string" },
+        "phoneModel": { "type": "string" },
+        "problemDescription": { "type": "string" },
+        "repairService": { "type": "string" },
+        "estimatedCost": { "type": "number" },
+        "advancePayment": { "type": "number" },
+        "remainingPayment": { "type": "number" },
+        "repairStatus": { "type": "string", "enum": ["RECEIVED", "IN_PROGRESS", "READY", "DELIVERED"] },
+        "linkedBillId": { "type": "string" },
+        "notes": { "type": "string" },
+        "deleted": { "type": "boolean" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "jobNumber", "customerId", "customerName", "customerPhone", "phoneBrand", "phoneModel", "problemDescription", "repairService", "estimatedCost", "advancePayment", "remainingPayment", "repairStatus", "deleted", "createdAt", "updatedAt"]
+    },
+    "SmsLog": {
+      "title": "SmsLog",
+      "description": "Customer SMS notification history and honest delivery status tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "billId": { "type": "string" },
+        "billNumber": { "type": "string" },
+        "smsType": { "type": "string", "enum": ["NEW_UDHAAR", "PARTIAL_PAYMENT", "FULL_PAYMENT", "REPAIR_UPDATE", "CUSTOM"] },
+        "language": { "type": "string", "enum": ["hi", "en"] },
+        "messageBody": { "type": "string" },
+        "channel": { "type": "string", "enum": ["SMS_APP", "SMS_GATEWAY"] },
+        "deliveryStatus": { "type": "string", "enum": ["DRAFTED", "HANDED_TO_SMS_APP", "SENT", "DELIVERED", "FAILED"] },
+        "statusNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerId", "customerName", "customerPhone", "smsType", "language", "messageBody", "channel", "deliveryStatus", "createdAt", "updatedAt"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Optional shop staff account profile with restricted permissions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["TECHNICIAN", "CASHIER", "MANAGER"] },
+        "active": { "type": "boolean" },
+        "canCreateBills": { "type": "boolean" },
+        "canRecordPayments": { "type": "boolean" },
+        "canManageInventory": { "type": "boolean" },
+        "canViewFinancialReports": { "type": "boolean" },
+        "canSoftDelete": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "phone", "role", "active", "canCreateBills", "canRecordPayments", "canManageInventory", "canViewFinancialReports", "canSoftDelete", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/ShopProfile" },
+      "description": "Shop owner profile and configuration"
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer directory and udhaar balances"
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Shop inventory products and repair services"
+    },
+    "/users/{userId}/stock_movements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Immutable stock movement audit trail"
+    },
+    "/users/{userId}/bills/{billId}": {
+      "schema": { "$ref": "#/entities/Bill" },
+      "description": "Customer bills and invoices"
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Customer payment ledger history"
+    },
+    "/users/{userId}/repairs/{repairId}": {
+      "schema": { "$ref": "#/entities/RepairJob" },
+      "description": "Mobile repair jobs and status tracking"
+    },
+    "/users/{userId}/sms_logs/{smsId}": {
+      "schema": { "$ref": "#/entities/SmsLog" },
+      "description": "SMS notification history and status"
+    },
+    "/users/{userId}/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Shop employee permission profiles"
+    }
+  }
+}

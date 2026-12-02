@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">R.P Phone Repair</string>
+    <string name="brand_tagline">Smart Shop Management System</string>
+    <string name="cd_shop_logo">R.P Phone Repair Logo</string>
+    <string name="cd_hero_banner">R.P Phone Repair Shop Illustration</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_close">Close</string>
+</resources>

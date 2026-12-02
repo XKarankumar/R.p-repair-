@@ -1,0 +1,385 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalTimestamp(data, key) {
+      return !(key in data) || (data[key] is timestamp && data[key] <= request.time);
+    }
+
+    // --- Validation Helpers ---
+
+    function isValidShopProfile(data, userId) {
+      return data.userId == userId &&
+             data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 100 &&
+             isOptionalString(data, 'shopTagline', 120) &&
+             isOptionalString(data, 'shopAddress', 250) &&
+             isOptionalString(data, 'shopPhone', 25) &&
+             isOptionalString(data, 'ownerName', 100) &&
+             isOptionalString(data, 'gstOrTag', 60) &&
+             data.language is string && data.language in ['en', 'hi'] &&
+             data.smsLanguage is string && data.smsLanguage in ['en', 'hi'] &&
+             data.autoDraftSms is bool &&
+             isOptionalString(data, 'invoiceHeaderNote', 200) &&
+             isOptionalString(data, 'invoiceFooterNote', 200) &&
+             data.nextBillNumber is int && data.nextBillNumber >= 1 &&
+             isOptionalString(data, 'ownerPinHash', 128) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCustomer(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 25 &&
+             data.phoneNormalized is string && data.phoneNormalized.size() >= 6 && data.phoneNormalized.size() <= 20 &&
+             isOptionalString(data, 'address', 250) &&
+             isOptionalString(data, 'mohalla', 120) &&
+             isOptionalString(data, 'city', 100) &&
+             data.totalBilled is number && data.totalBilled >= 0 &&
+             data.totalPaid is number && data.totalPaid >= 0 &&
+             data.totalDue is number && data.totalDue >= 0 &&
+             data.billsCount is int && data.billsCount >= 0 &&
+             data.repairsCount is int && data.repairsCount >= 0 &&
+             data.deleted is bool &&
+             isOptionalTimestamp(data, 'deletedAt') &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProduct(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.purchasePrice is number && data.purchasePrice >= 0 &&
+             data.sellingPrice is number && data.sellingPrice >= 0 &&
+             data.stockQuantity is int && data.stockQuantity >= 0 &&
+             data.lowStockThreshold is int && data.lowStockThreshold >= 0 &&
+             data.trackStock is bool &&
+             data.deleted is bool &&
+             isOptionalTimestamp(data, 'deletedAt') &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStockMovement(data, userId) {
+      return data.userId == userId &&
+             data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 128 &&
+             data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120 &&
+             data.movementType is string && data.movementType in ['STOCK_IN', 'STOCK_OUT', 'SALE_DEDUCTION', 'ADJUSTMENT'] &&
+             data.quantityChange is int &&
+             data.balanceAfter is int && data.balanceAfter >= 0 &&
+             isOptionalString(data, 'note', 250) &&
+             isOptionalString(data, 'referenceBillId', 128) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidBill(data, userId) {
+      return data.userId == userId &&
+             data.billNumber is string && data.billNumber.size() >= 1 && data.billNumber.size() <= 40 &&
+             data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 25 &&
+             isOptionalString(data, 'customerAddress', 250) &&
+             isOptionalString(data, 'customerMohalla', 120) &&
+             isOptionalString(data, 'customerCity', 100) &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 50 && data.items[0] is map &&
+             data.subtotal is number && data.subtotal >= 0 &&
+             data.discount is number && data.discount >= 0 &&
+             data.totalAmount is number && data.totalAmount >= 0 &&
+             data.paidAmount is number && data.paidAmount >= 0 &&
+             data.remainingAmount is number && data.remainingAmount >= 0 &&
+             data.paymentStatus is string && data.paymentStatus in ['UNPAID', 'PARTIAL_PAID', 'FULLY_PAID'] &&
+             isOptionalString(data, 'notes', 300) &&
+             data.clientRequestId is string && data.clientRequestId.size() >= 1 && data.clientRequestId.size() <= 128 &&
+             data.deleted is bool &&
+             isOptionalTimestamp(data, 'deletedAt') &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPayment(data, userId) {
+      return data.userId == userId &&
+             data.billId is string && data.billId.size() >= 1 && data.billId.size() <= 128 &&
+             data.billNumber is string && data.billNumber.size() >= 1 && data.billNumber.size() <= 40 &&
+             data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 25 &&
+             data.amount is number && data.amount > 0 &&
+             data.paymentMethod is string && data.paymentMethod in ['CASH', 'UPI', 'CARD', 'BANK_TRANSFER'] &&
+             isOptionalString(data, 'note', 250) &&
+             data.previousDue is number && data.previousDue >= 0 &&
+             data.remainingAfter is number && data.remainingAfter >= 0 &&
+             data.clientRequestId is string && data.clientRequestId.size() >= 1 && data.clientRequestId.size() <= 128 &&
+             data.deleted is bool &&
+             isOptionalTimestamp(data, 'deletedAt') &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidRepairJob(data, userId) {
+      return data.userId == userId &&
+             data.jobNumber is string && data.jobNumber.size() >= 1 && data.jobNumber.size() <= 40 &&
+             data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 25 &&
+             data.phoneBrand is string && data.phoneBrand.size() >= 1 && data.phoneBrand.size() <= 60 &&
+             data.phoneModel is string && data.phoneModel.size() >= 1 && data.phoneModel.size() <= 80 &&
+             data.problemDescription is string && data.problemDescription.size() >= 1 && data.problemDescription.size() <= 400 &&
+             data.repairService is string && data.repairService.size() >= 1 && data.repairService.size() <= 120 &&
+             data.estimatedCost is number && data.estimatedCost >= 0 &&
+             data.advancePayment is number && data.advancePayment >= 0 &&
+             data.remainingPayment is number && data.remainingPayment >= 0 &&
+             data.repairStatus is string && data.repairStatus in ['RECEIVED', 'IN_PROGRESS', 'READY', 'DELIVERED'] &&
+             isOptionalString(data, 'linkedBillId', 128) &&
+             isOptionalString(data, 'notes', 300) &&
+             data.deleted is bool &&
+             isOptionalTimestamp(data, 'deletedAt') &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSmsLog(data, userId) {
+      return data.userId == userId &&
+             data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 25 &&
+             isOptionalString(data, 'billId', 128) &&
+             isOptionalString(data, 'billNumber', 40) &&
+             data.smsType is string && data.smsType in ['NEW_UDHAAR', 'PARTIAL_PAYMENT', 'FULL_PAYMENT', 'REPAIR_UPDATE', 'CUSTOM'] &&
+             data.language is string && data.language in ['en', 'hi'] &&
+             data.messageBody is string && data.messageBody.size() >= 1 && data.messageBody.size() <= 1000 &&
+             data.channel is string && data.channel in ['SMS_APP', 'SMS_GATEWAY'] &&
+             data.deliveryStatus is string && data.deliveryStatus in ['DRAFTED', 'HANDED_TO_SMS_APP', 'SENT', 'DELIVERED', 'FAILED'] &&
+             isOptionalString(data, 'statusNote', 250) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidEmployee(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 25 &&
+             data.role is string && data.role in ['TECHNICIAN', 'CASHIER', 'MANAGER'] &&
+             data.active is bool &&
+             data.canCreateBills is bool &&
+             data.canRecordPayments is bool &&
+             data.canManageInventory is bool &&
+             data.canViewFinancialReports is bool &&
+             data.canSoftDelete is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'shopName', 'language', 'smsLanguage', 'autoDraftSms', 'nextBillNumber', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'shopName', 'shopTagline', 'shopAddress', 'shopPhone', 'ownerName', 'gstOrTag', 'language', 'smsLanguage', 'autoDraftSms', 'invoiceHeaderNote', 'invoiceFooterNote', 'nextBillNumber', 'ownerPinHash', 'createdAt', 'updatedAt']) &&
+                       isValidShopProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidShopProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['shopName', 'shopTagline', 'shopAddress', 'shopPhone', 'ownerName', 'gstOrTag', 'language', 'smsLanguage', 'autoDraftSms', 'invoiceHeaderNote', 'invoiceFooterNote', 'nextBillNumber', 'ownerPinHash', 'updatedAt']);
+
+      allow delete: if false;
+
+      match /customers/{customerId} {
+        allow get: if isOwner(userId) && isValidId(customerId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(customerId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'phone', 'phoneNormalized', 'totalBilled', 'totalPaid', 'totalDue', 'billsCount', 'repairsCount', 'deleted', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'phone', 'phoneNormalized', 'address', 'mohalla', 'city', 'totalBilled', 'totalPaid', 'totalDue', 'billsCount', 'repairsCount', 'deleted', 'deletedAt', 'createdAt', 'updatedAt']) &&
+                         isValidCustomer(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(customerId) &&
+                         isValidCustomer(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'phoneNormalized', 'address', 'mohalla', 'city', 'totalBilled', 'totalPaid', 'totalDue', 'billsCount', 'repairsCount', 'deleted', 'deletedAt', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      match /products/{productId} {
+        allow get: if isOwner(userId) && isValidId(productId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(productId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'category', 'purchasePrice', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'trackStock', 'deleted', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'category', 'purchasePrice', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'trackStock', 'deleted', 'deletedAt', 'createdAt', 'updatedAt']) &&
+                         isValidProduct(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(productId) &&
+                         isValidProduct(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'purchasePrice', 'sellingPrice', 'stockQuantity', 'lowStockThreshold', 'trackStock', 'deleted', 'deletedAt', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      match /stock_movements/{movementId} {
+        allow get: if isOwner(userId) && isValidId(movementId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(movementId) &&
+                         incoming().keys().hasAll(['userId', 'productId', 'productName', 'movementType', 'quantityChange', 'balanceAfter', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'productId', 'productName', 'movementType', 'quantityChange', 'balanceAfter', 'note', 'referenceBillId', 'createdAt']) &&
+                         isValidStockMovement(incoming(), userId);
+
+        allow update, delete: if false;
+      }
+
+      match /bills/{billId} {
+        allow get: if isOwner(userId) && isValidId(billId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(billId) &&
+                         incoming().keys().hasAll(['userId', 'billNumber', 'customerId', 'customerName', 'customerPhone', 'items', 'subtotal', 'discount', 'totalAmount', 'paidAmount', 'remainingAmount', 'paymentStatus', 'clientRequestId', 'deleted', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'billNumber', 'customerId', 'customerName', 'customerPhone', 'customerAddress', 'customerMohalla', 'customerCity', 'items', 'subtotal', 'discount', 'totalAmount', 'paidAmount', 'remainingAmount', 'paymentStatus', 'notes', 'clientRequestId', 'deleted', 'deletedAt', 'createdAt', 'updatedAt']) &&
+                         isValidBill(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(billId) &&
+                         isValidBill(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().billNumber == existing().billNumber &&
+                         incoming().customerId == existing().customerId &&
+                         incoming().clientRequestId == existing().clientRequestId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['paidAmount', 'remainingAmount', 'paymentStatus', 'notes', 'deleted', 'deletedAt', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isOwner(userId) && isValidId(paymentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(paymentId) &&
+                         incoming().keys().hasAll(['userId', 'billId', 'billNumber', 'customerId', 'customerName', 'customerPhone', 'amount', 'paymentMethod', 'previousDue', 'remainingAfter', 'clientRequestId', 'deleted', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'billId', 'billNumber', 'customerId', 'customerName', 'customerPhone', 'amount', 'paymentMethod', 'note', 'previousDue', 'remainingAfter', 'clientRequestId', 'deleted', 'deletedAt', 'createdAt']) &&
+                         isValidPayment(incoming(), userId);
+
+        // Payments are immutable financial records; only soft-delete/restore is permitted.
+        allow update: if isOwner(userId) &&
+                         isValidId(paymentId) &&
+                         isValidPayment(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().billId == existing().billId &&
+                         incoming().amount == existing().amount &&
+                         incoming().clientRequestId == existing().clientRequestId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['deleted', 'deletedAt', 'note']);
+
+        allow delete: if false;
+      }
+
+      match /repairs/{repairId} {
+        allow get: if isOwner(userId) && isValidId(repairId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(repairId) &&
+                         incoming().keys().hasAll(['userId', 'jobNumber', 'customerId', 'customerName', 'customerPhone', 'phoneBrand', 'phoneModel', 'problemDescription', 'repairService', 'estimatedCost', 'advancePayment', 'remainingPayment', 'repairStatus', 'deleted', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'jobNumber', 'customerId', 'customerName', 'customerPhone', 'phoneBrand', 'phoneModel', 'problemDescription', 'repairService', 'estimatedCost', 'advancePayment', 'remainingPayment', 'repairStatus', 'linkedBillId', 'notes', 'deleted', 'deletedAt', 'createdAt', 'updatedAt']) &&
+                         isValidRepairJob(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(repairId) &&
+                         isValidRepairJob(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().jobNumber == existing().jobNumber &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['phoneBrand', 'phoneModel', 'problemDescription', 'repairService', 'estimatedCost', 'advancePayment', 'remainingPayment', 'repairStatus', 'linkedBillId', 'notes', 'deleted', 'deletedAt', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      match /sms_logs/{smsId} {
+        allow get: if isOwner(userId) && isValidId(smsId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(smsId) &&
+                         incoming().keys().hasAll(['userId', 'customerId', 'customerName', 'customerPhone', 'smsType', 'language', 'messageBody', 'channel', 'deliveryStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'customerId', 'customerName', 'customerPhone', 'billId', 'billNumber', 'smsType', 'language', 'messageBody', 'channel', 'deliveryStatus', 'statusNote', 'createdAt', 'updatedAt']) &&
+                         isValidSmsLog(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(smsId) &&
+                         isValidSmsLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['deliveryStatus', 'statusNote', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      match /employees/{employeeId} {
+        allow get: if isOwner(userId) && isValidId(employeeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(employeeId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'phone', 'role', 'active', 'canCreateBills', 'canRecordPayments', 'canManageInventory', 'canViewFinancialReports', 'canSoftDelete', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'phone', 'role', 'active', 'canCreateBills', 'canRecordPayments', 'canManageInventory', 'canViewFinancialReports', 'canSoftDelete', 'createdAt', 'updatedAt']) &&
+                         isValidEmployee(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(employeeId) &&
+                         isValidEmployee(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'role', 'active', 'canCreateBills', 'canRecordPayments', 'canManageInventory', 'canViewFinancialReports', 'canSoftDelete', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(employeeId);
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "R.P Phone Repair",
+  "description": "Smart Shop Management System for R.P Phone Repair with cloud backup, billing, udhaar ledger, inventory, repair tracking, SMS alerts, and PDF invoices.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
