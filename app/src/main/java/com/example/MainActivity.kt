@@ -25,15 +25,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -337,7 +337,7 @@ fun ShopMainApp(
         listOf(
             BottomNavTab(ShopRoutes.ROUTE_DASHBOARD, strings.navDashboard, Icons.Filled.Dashboard, Icons.Outlined.Dashboard, "nav_dashboard"),
             BottomNavTab(ShopRoutes.ROUTE_CUSTOMERS, strings.navCustomers, Icons.Filled.Group, Icons.Outlined.Group, "nav_customers"),
-            BottomNavTab(ShopRoutes.ROUTE_BILLING, strings.navBilling, Icons.Filled.ReceiptLong, Icons.Outlined.ReceiptLong, "nav_billing"),
+            BottomNavTab(ShopRoutes.ROUTE_BILLING, strings.navBilling, Icons.AutoMirrored.Filled.ReceiptLong, Icons.AutoMirrored.Outlined.ReceiptLong, "nav_billing"),
             BottomNavTab(ShopRoutes.ROUTE_INVENTORY, strings.navInventory, Icons.Filled.Inventory2, Icons.Outlined.Inventory2, "nav_inventory"),
             BottomNavTab(ShopRoutes.ROUTE_SETTINGS, strings.navSettings, Icons.Filled.Settings, Icons.Outlined.Settings, "nav_settings")
         )

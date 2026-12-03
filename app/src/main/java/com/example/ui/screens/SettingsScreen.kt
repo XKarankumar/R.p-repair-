@@ -143,7 +143,7 @@ fun SettingsScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        if (isStaffRestricted) {
+        activeStaff?.let { staff ->
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF3C7)),
@@ -151,7 +151,7 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            "Restricted Staff Mode Active: ${activeStaff?.name.orEmpty()} (${activeStaff?.role.orEmpty()})",
+                            "Restricted Staff Mode Active: ${staff.name} (${staff.role})",
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF92400E)
                         )

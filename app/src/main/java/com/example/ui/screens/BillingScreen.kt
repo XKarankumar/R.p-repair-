@@ -23,13 +23,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddShoppingCart
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Sms
@@ -48,6 +48,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -184,7 +185,7 @@ fun BillingScreen(
             Spacer(Modifier.height(8.dp))
             if (filtered.isEmpty()) {
                 EmptyStateCard(
-                    icon = Icons.Default.ReceiptLong,
+                    icon = Icons.AutoMirrored.Filled.ReceiptLong,
                     title = "No bills found",
                     subtitle = "Create a new bill to generate invoice number, udhaar balance, and SMS alert.",
                     actionLabel = if (canCreateBills) strings.newBill else null,
@@ -269,7 +270,7 @@ fun BillingScreen(
                                         onClick = { onOpenPdfActions(bill) },
                                         modifier = Modifier.height(38.dp)
                                     ) {
-                                        Icon(Icons.Default.ReceiptLong, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(4.dp))
                                         Text("PDF / Print")
                                     }
@@ -552,7 +553,7 @@ fun CreateBillDialog(
                         label = { Text("Category") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = catExpanded) },
                         modifier = Modifier
-                            .menuAnchor()
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
                             .fillMaxWidth()
                     )
                     ExposedDropdownMenu(
@@ -815,7 +816,7 @@ fun BillPdfActionDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.ReceiptLong, contentDescription = null, tint = BrandRoyalBlue) },
+        icon = { Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = null, tint = BrandRoyalBlue) },
         title = { Text("Invoice ${bill.billNumber}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

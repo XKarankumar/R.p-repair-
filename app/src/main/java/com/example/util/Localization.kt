@@ -224,7 +224,7 @@ fun formatInr(amount: Double): String {
         String.format(Locale.US, "%.2f", amount)
     }
     return try {
-        val nf = NumberFormat.getNumberInstance(Locale("en", "IN"))
+        val nf = NumberFormat.getNumberInstance(Locale.forLanguageTag("en-IN"))
         if (kotlin.math.abs(amount - amount.roundToLong()) < 0.005) {
             "₹${nf.format(amount.roundToLong())}"
         } else {
