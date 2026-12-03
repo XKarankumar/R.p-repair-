@@ -34,9 +34,18 @@ jobs:
       - name: Set up Android SDK, Command Line Tools & accept licenses
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          mkdir -p "$SDK_ROOT/cmdline-tools"
+          if [ ! -d "$SDK_ROOT" ]; then
+            mkdir -p "$SDK_ROOT"
+          fi
+          # On ubuntu-latest (Ubuntu 24.04), preinstalled /usr/local/lib/android/sdk is owned by root.
+          if [ ! -w "$SDK_ROOT" ] && command -v sudo >/dev/null 2>&1; then
+            sudo chown -R "$(id -un):$(id -gn)" "$SDK_ROOT"
+          fi
 
-          # Locate or install Android Command Line Tools (latest)
+          mkdir -p "$SDK_ROOT/cmdline-tools" "$HOME/.android"
+          touch "$HOME/.android/repositories.cfg"
+
+          # Locate existing cmdline-tools or copy from versioned folder into cmdline-tools/latest
           if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
             EXISTING_SDKMGR="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
             if [ -n "$EXISTING_SDKMGR" ]; then
@@ -45,31 +54,37 @@ jobs:
                 rm -rf "$SDK_ROOT/cmdline-tools/latest"
                 cp -a "$EXISTING_DIR" "$SDK_ROOT/cmdline-tools/latest"
               fi
-            else
-              curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip" -o /tmp/cmdline-tools.zip
-              unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-extract
-              rm -rf "$SDK_ROOT/cmdline-tools/latest"
-              mv /tmp/cmdline-extract/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
-              rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-extract
             fi
           fi
 
+          # Verify sdkmanager executes cleanly on JDK 21; otherwise install fresh official Command Line Tools
+          if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ] || ! "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --version >/dev/null 2>&1; then
+            curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip" -o /tmp/cmdline-tools.zip
+            rm -rf /tmp/cmdline-extract
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-extract
+            rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            mv /tmp/cmdline-extract/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
+            rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-extract
+          fi
+
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          chmod +x "$SDKMANAGER"
+          chmod +x "$SDK_ROOT/cmdline-tools/latest/bin/"*
 
-          # Use a bounded response file via stdin redirection so pipefail never trips on SIGPIPE
-          printf 'y\n%.0s' {1..100} > /tmp/sdk_yes.txt
-
-          # Upgrade cmdline-tools only if the runner's version cannot resolve Android 36.1
-          if ! "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list < /dev/null 2>/dev/null | grep -q "platforms;android-36.1"; then
+          # Avoid piping into grep -q under pipefail; write package list to file first
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list < /dev/null > /tmp/sdk_list.txt
+          if ! grep -q "platforms;android-36.1" /tmp/sdk_list.txt; then
+            printf 'y\n%.0s' {1..100} > /tmp/sdk_yes.txt
             "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "cmdline-tools;latest" < /tmp/sdk_yes.txt
             if [ -x "$SDK_ROOT/cmdline-tools/latest-2/bin/sdkmanager" ]; then
               rm -rf "$SDK_ROOT/cmdline-tools/latest"
               mv "$SDK_ROOT/cmdline-tools/latest-2" "$SDK_ROOT/cmdline-tools/latest"
-              chmod +x "$SDKMANAGER"
+              chmod +x "$SDK_ROOT/cmdline-tools/latest/bin/"*
             fi
           fi
+          rm -f /tmp/sdk_list.txt
 
+          # Accept licenses and install exact project SDK packages without SIGPIPE or skipping verification
+          printf 'y\n%.0s' {1..100} > /tmp/sdk_yes.txt
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses < /tmp/sdk_yes.txt
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install \
             "platform-tools" \
